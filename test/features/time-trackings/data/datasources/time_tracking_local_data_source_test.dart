@@ -168,7 +168,7 @@ void main() {
   });
 
   group('Stop Time Track', () {
-    test('Update and insert a separated timeTrack', () async {
+    test('Stop a time track on different days', () async {
       TimeTrackModel openTimeTrack = await dataSource.getOpenTracking(2);
       DateTime finishFirstTime = DateUtils.addDaysToDate(
         DateUtils.dateOnly(openTimeTrack.startTime),
@@ -183,12 +183,25 @@ void main() {
         finishTime: finishSecondTime,
       );
 
-      int insertedId = await dataSource.stopTimeTrack(
+      await dataSource.stopTimeTrack(
         firstTimeTrack.toEntity(),
-        secondTimeTrack.toEntity(),
+        secondTimeTrack: secondTimeTrack.toEntity(),
       );
 
-      expect(insertedId, greaterThan(0));
+      expect(
+        () async => await dataSource.getOpenTracking(2),
+        throwsA(isA<ObjectNotFoundByIdException>()),
+      );
+    });
+
+    test('Stop a time track on same day', () async {
+      TimeTrackModel openTimeTrack = await dataSource.getOpenTracking(2);
+      DateTime finishFirstTime = openTimeTrack.startTime.copyWith(hour: 23);
+
+      TimeTrackModel firstTimeTrack = openTimeTrack.copyWith(finishTime: finishFirstTime);
+
+      await dataSource.stopTimeTrack(firstTimeTrack.toEntity());
+
       expect(
         () async => await dataSource.getOpenTracking(2),
         throwsA(isA<ObjectNotFoundByIdException>()),
@@ -200,7 +213,8 @@ void main() {
       TimeTrackEntity secondTimeTrack = TimeTrackEntity(idEmployee: 1, startTime: DateTime.now());
 
       expect(
-        () async => await dataSource.stopTimeTrack(firstTimeTrack, secondTimeTrack),
+        () async =>
+            await dataSource.stopTimeTrack(firstTimeTrack, secondTimeTrack: secondTimeTrack),
         throwsA(isA<ObjectNotFoundByIdException>()),
       );
     });
@@ -210,7 +224,7 @@ void main() {
       TimeTrackEntity timeTrack = openTimeTrack.toEntity().copyWith(idEmployee: 0);
 
       expect(
-        () async => await dataSource.stopTimeTrack(timeTrack, timeTrack),
+        () async => await dataSource.stopTimeTrack(timeTrack, secondTimeTrack: timeTrack),
         throwsA(isA<NoObjectsModifiedException>()),
       );
 
@@ -236,8 +250,10 @@ void main() {
       );
 
       expect(
-        () async =>
-            await dataSource.stopTimeTrack(firstTimeTrack.toEntity(), secondTimeTrack.toEntity()),
+        () async => await dataSource.stopTimeTrack(
+          firstTimeTrack.toEntity(),
+          secondTimeTrack: secondTimeTrack.toEntity(),
+        ),
         throwsA(isA<DatabaseException>()),
       );
 

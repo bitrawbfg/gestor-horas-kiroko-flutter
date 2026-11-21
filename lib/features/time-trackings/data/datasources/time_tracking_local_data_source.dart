@@ -57,7 +57,7 @@ class TimeTrackingLocalDataSource {
     return TimeTrackModel.fromJson(queryResults.single);
   }
 
-  Future<int> stopTimeTrack(TimeTrackEntity firstTimeTrack, TimeTrackEntity secondTimeTrack) async {
+  Future<void> stopTimeTrack(TimeTrackEntity firstTimeTrack, {TimeTrackEntity? secondTimeTrack}) async {
     final database = await _databaseProvider.database;
 
     return await database.transaction((transaction) async {
@@ -76,7 +76,11 @@ class TimeTrackingLocalDataSource {
         throw NoObjectsModifiedException('El registro de tiempo no se ha podido modificar.');
       }
 
-      return await transaction.insert(
+      if (secondTimeTrack == null) {
+        return;
+      }
+
+      await transaction.insert(
         timeTrackTableName,
         TimeTrackModel.fromEntity(secondTimeTrack).toJson(),
       );
