@@ -17,18 +17,36 @@ class TimeTrackingRepositoryImpl implements TimeTrackingRepository {
   TimeTrackingRepositoryImpl({required this.localDataSource, DateTime Function()? now})
     : now = now ?? DateTime.now;
 
-  @override
-  Future<Either<Failure, void>> startTracking(int employeeId) async {
+  Future<Either<Failure, T>> _execute<T>(Future<T> Function() operation) async {
     try {
-      TimeTrackEntity startTimeTrack = TimeTrackEntity(idEmployee: employeeId, startTime: now());
+      final result = await operation();
 
-      await localDataSource.insertTimeTrack(startTimeTrack);
-
-      return Right(null);
+      return Right(result);
     } on DatabaseException catch (exception, stackTrace) {
-      return handleDatabaseException(exception, stackTrace);
+      return _handleDatabaseException(exception, stackTrace);
+    } on NoObjectsModifiedException catch (exception, stackTrace) {
+      return _handleExceptionWithMessage(
+        exception.message,
+        exception,
+        stackTrace,
+        failure: (message) => NoObjectsModifiedFailure(message),
+      );
+    } on UnexpectedOpenTimeTrackValueException catch (exception, stackTrace) {
+      return _handleExceptionWithMessage(
+        exception.message,
+        exception,
+        stackTrace,
+        failure: (message) => UnexpectedOpenTimeTrackValueFailure(message),
+      );
+    } on ObjectNotFoundByIdException catch (exception, stackTrace) {
+      return _handleExceptionWithMessage(
+        exception.message,
+        exception,
+        stackTrace,
+        failure: (message) => NoObjectsFoundFailure(message),
+      );
     } catch (exception, stackTrace) {
-      return handleExceptionWithMessage(
+      return _handleExceptionWithMessage(
         'Ha ocurrido un error inesperado',
         exception,
         stackTrace,
@@ -38,8 +56,17 @@ class TimeTrackingRepositoryImpl implements TimeTrackingRepository {
   }
 
   @override
-  Future<Either<Failure, void>> stopTracking(int employeeId) async {
-    try {
+  Future<Either<Failure, void>> startTracking(int employeeId) async {
+    TimeTrackEntity startTimeTrack = TimeTrackEntity(idEmployee: employeeId, startTime: now());
+
+    return _execute(() async {
+      await localDataSource.insertTimeTrack(startTimeTrack);
+    });
+  }
+
+  @override
+  Future<Either<Failure, void>> stopTracking(int employeeId) {
+    return _execute(() async {
       TimeTrackModel openTimeTrack = await localDataSource.getOpenTracking(employeeId);
 
       DateTime finishTime = now();
@@ -56,116 +83,29 @@ class TimeTrackingRepositoryImpl implements TimeTrackingRepository {
           finishTime: finishTime,
         );
 
-        await localDataSource.stopTimeTrack(
+        localDataSource.stopTimeTrack(
           openTimeTrack.toEntity().copyWith(finishTime: finishFirstDay),
-          secondTimeTrack,
+          secondTimeTrack: secondTimeTrack,
         );
       } else {
-        await localDataSource.updateTimeTrack(
-          openTimeTrack.toEntity().copyWith(finishTime: finishTime),
-        );
+        localDataSource.stopTimeTrack(openTimeTrack.toEntity().copyWith(finishTime: finishTime));
       }
-
-      return Right(null);
-    } on DatabaseException catch (exception, stackTrace) {
-      return handleDatabaseException(exception, stackTrace);
-    } on NoObjectsModifiedException catch (exception, stackTrace) {
-      return handleExceptionWithMessage(
-        exception.message,
-        exception,
-        stackTrace,
-        failure: (message) => NoObjectsModifiedFailure(message),
-      );
-    } on UnexpectedOpenTimeTrackValueException catch (exception, stackTrace) {
-      return handleExceptionWithMessage(
-        exception.message,
-        exception,
-        stackTrace,
-        failure: (message) => UnexpectedOpenTimeTrackValueFailure(message),
-      );
-    } on ObjectNotFoundByIdException catch (exception, stackTrace) {
-      return handleExceptionWithMessage(
-        exception.message,
-        exception,
-        stackTrace,
-        failure: (message) => NoObjectsFoundFailure(message),
-      );
-    } catch (exception, stackTrace) {
-      return handleExceptionWithMessage(
-        'Ha ocurrido un error inesperado',
-        exception,
-        stackTrace,
-        failure: (message) => UnexpectedFailure(message),
-      );
-    }
+    });
   }
 
   @override
   Future<Either<Failure, int>> insertTimeTrack(TimeTrackEntity timeTrack) async {
-    try {
-      int insertedTimeTrackId = await localDataSource.insertTimeTrack(timeTrack);
-
-      return Right(insertedTimeTrackId);
-    } on DatabaseException catch (exception, stackTrace) {
-      return handleDatabaseException(exception, stackTrace);
-    } catch (exception, stackTrace) {
-      return handleExceptionWithMessage(
-        'Ha ocurrido un error inesperado',
-        exception,
-        stackTrace,
-        failure: (message) => UnexpectedFailure(message),
-      );
-    }
+    return await _execute(() async => await localDataSource.insertTimeTrack(timeTrack));
   }
 
   @override
   Future<Either<Failure, void>> updateTimeTrack(TimeTrackEntity timeTrack) async {
-    try {
-      await localDataSource.updateTimeTrack(timeTrack);
-
-      return Right(null);
-    } on DatabaseException catch (exception, stackTrace) {
-      return handleDatabaseException(exception, stackTrace);
-    } on NoObjectsModifiedException catch (exception, stackTrace) {
-      return handleExceptionWithMessage(
-        exception.message,
-        exception,
-        stackTrace,
-        failure: (message) => NoObjectsModifiedFailure(message),
-      );
-    } catch (exception, stackTrace) {
-      return handleExceptionWithMessage(
-        'Ha ocurrido un error inesperado',
-        exception,
-        stackTrace,
-        failure: (message) => UnexpectedFailure(message),
-      );
-    }
+    return await _execute(() => localDataSource.updateTimeTrack(timeTrack));
   }
 
   @override
   Future<Either<Failure, void>> deleteTimeTrack(TimeTrackEntity timeTrack) async {
-    try {
-      await localDataSource.deleteTimeTrack(timeTrack);
-
-      return Right(null);
-    } on DatabaseException catch (exception, stackTrace) {
-      return handleDatabaseException(exception, stackTrace);
-    } on NoObjectsModifiedException catch (exception, stackTrace) {
-      return handleExceptionWithMessage(
-        exception.message,
-        exception,
-        stackTrace,
-        failure: (message) => NoObjectsModifiedFailure(message),
-      );
-    } catch (exception, stackTrace) {
-      return handleExceptionWithMessage(
-        'Ha ocurrido un error inesperado',
-        exception,
-        stackTrace,
-        failure: (message) => UnexpectedFailure(message),
-      );
-    }
+    return await _execute(() => localDataSource.deleteTimeTrack(timeTrack));
   }
 
   @override
@@ -173,77 +113,37 @@ class TimeTrackingRepositoryImpl implements TimeTrackingRepository {
     DateTime startAt,
     DateTime endAt,
   ) async {
-    try {
-      List<TimeTrackModel> timeTrackResult = await localDataSource.getTimeTrackingsByDateRange(
-        startAt,
-        endAt,
-      );
+    Either<Failure, List<TimeTrackModel>> either = await _execute(
+      () => localDataSource.getTimeTrackingsByDateRange(startAt, endAt),
+    );
 
-      return Right(timeTrackResult.map((timeTrack) => timeTrack.toEntity()).toList());
-    } on DatabaseException catch (exception, stackTrace) {
-      return handleDatabaseException(exception, stackTrace);
-    } catch (exception, stackTrace) {
-      return handleExceptionWithMessage(
-        'Ha ocurrido un error inesperado',
-        exception,
-        stackTrace,
-        failure: (message) => UnexpectedFailure(message),
-      );
-    }
+    return either.map(
+      (timeTrackList) => timeTrackList.map((timeTrack) => timeTrack.toEntity()).toList(),
+    );
   }
 
   @override
   Future<Either<Failure, List<TimeTrackEntity>>> getOpenTrackings() async {
-    try {
-      List<TimeTrackModel> timeTrackResult = await localDataSource.getOpenTrackings();
+    Either<Failure, List<TimeTrackModel>> either = await _execute(
+      () => localDataSource.getOpenTrackings(),
+    );
 
-      return Right(timeTrackResult.map((timeTrack) => timeTrack.toEntity()).toList());
-    } on DatabaseException catch (exception, stackTrace) {
-      return handleDatabaseException(exception, stackTrace);
-    } catch (exception, stackTrace) {
-      return handleExceptionWithMessage(
-        'Ha ocurrido un error inesperado',
-        exception,
-        stackTrace,
-        failure: (message) => UnexpectedFailure(message),
-      );
-    }
+    return either.map(
+      (timeTrackList) => timeTrackList.map((timeTrack) => timeTrack.toEntity()).toList(),
+    );
   }
 
   @override
   Future<Either<Failure, TimeTrackEntity>> getOpenTracking(int employeeId) async {
-    try {
-      TimeTrackModel timeTrackResult = await localDataSource.getOpenTracking(employeeId);
+    Either<Failure, TimeTrackModel> either = await _execute(
+      () => localDataSource.getOpenTracking(employeeId),
+    );
 
-      return Right(timeTrackResult.toEntity());
-    } on ObjectNotFoundByIdException catch (exception, stackTrace) {
-      return handleExceptionWithMessage(
-        exception.message,
-        exception,
-        stackTrace,
-        failure: (message) => NoObjectsFoundFailure(message),
-      );
-    } on UnexpectedOpenTimeTrackValueException catch (exception, stackTrace) {
-      return handleExceptionWithMessage(
-        exception.message,
-        exception,
-        stackTrace,
-        failure: (message) => UnexpectedOpenTimeTrackValueFailure(message),
-      );
-    } on DatabaseException catch (exception, stackTrace) {
-      return handleDatabaseException(exception, stackTrace);
-    } catch (exception, stackTrace) {
-      return handleExceptionWithMessage(
-        'Ha ocurrido un error inesperado',
-        exception,
-        stackTrace,
-        failure: (message) => UnexpectedFailure(message),
-      );
-    }
+    return either.map((timeTrack) => timeTrack.toEntity());
   }
 
   //#region Exception Handling
-  Left<Failure, T> handleExceptionWithMessage<T>(
+  Left<Failure, T> _handleExceptionWithMessage<T>(
     String message,
     Object exception,
     StackTrace stackTrace, {
@@ -254,7 +154,7 @@ class TimeTrackingRepositoryImpl implements TimeTrackingRepository {
     return Left<Failure, T>(failure(message));
   }
 
-  Left<Failure, T> handleDatabaseException<T>(DatabaseException exception, StackTrace stackTrace) {
+  Left<Failure, T> _handleDatabaseException<T>(DatabaseException exception, StackTrace stackTrace) {
     logger.e(exception.toString(), error: exception, stackTrace: stackTrace);
 
     return Left<Failure, T>(DatabaseFailure(exception.toString()));
