@@ -41,7 +41,7 @@ INSERT INTO schedules (
     NULL,
     NULL,
     'Mo,Tu,We,Th,Fr',
-    '#4CAF50'
+    '4283215696'
 ),
 (
     2,
@@ -50,7 +50,7 @@ INSERT INTO schedules (
     '2000-01-01T17:00:00',
     '2000-01-01T21:00:00',
     'Mo,Tu,We,Th,Fr',
-    '#2196F3'
+    '4280391411'
 ),
 (
     3,
@@ -59,7 +59,7 @@ INSERT INTO schedules (
     NULL,
     NULL,
     'Mo,Tu,We,Th,Fr,Sa',
-    '#FF9800'
+    '4294940672'
 ),
 (
     4,
@@ -68,7 +68,7 @@ INSERT INTO schedules (
     NULL,
     NULL,
     'Sa,Su',
-    '#9C27B0'
+    '4288423856'
 );
 
 -- =========================================
