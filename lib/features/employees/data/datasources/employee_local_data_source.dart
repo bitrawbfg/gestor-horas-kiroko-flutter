@@ -1,14 +1,15 @@
-import 'package:gestor_horas/core/database/database_helper.dart';
+import 'package:gestor_horas/core/database/database_provider.dart';
+import 'package:gestor_horas/core/error/exceptions.dart';
 import 'package:gestor_horas/features/employees/data/models/employee_model.dart';
 
 class EmployeeLocalDataSource {
   static const String employeeTableName = 'employees';
-  final DatabaseHelper _databaseHelper;
+  final DatabaseProvider _databaseProvider;
 
-  EmployeeLocalDataSource({required this._databaseHelper});
+  EmployeeLocalDataSource({required this._databaseProvider});
 
   Future<List<EmployeeModel>> getEmployees() async {
-    final database = await _databaseHelper.database;
+    final database = await _databaseProvider.database;
 
     final List<Map<String, dynamic>> employeeQueryResults = await database.rawQuery(
       '''SELECT *, E.id AS id_employee FROM employees as E 
@@ -20,7 +21,7 @@ class EmployeeLocalDataSource {
   }
 
   Future<EmployeeModel> getEmployeeById(int id) async {
-    final database = await _databaseHelper.database;
+    final database = await _databaseProvider.database;
 
     final List<Map<String, dynamic>> employeeQueryResults = await database.query(
       employeeTableName,
@@ -28,14 +29,15 @@ class EmployeeLocalDataSource {
       whereArgs: [id],
     );
 
-    return List.generate(
-      employeeQueryResults.length,
-      (employee) => EmployeeModel.fromJson(employeeQueryResults[employee]),
-    ).first;
+    if (employeeQueryResults.isEmpty) {
+      throw ObjectNotFoundByIdException('El empleado con id $id no existe');
+    }
+
+    return EmployeeModel.fromJson(employeeQueryResults.first);
   }
 
   Future<List<EmployeeModel>> getEmployeesByName(String name) async {
-    final database = await _databaseHelper.database;
+    final database = await _databaseProvider.database;
 
     final List<Map<String, dynamic>> employeeQueryResults = await database.query(
       employeeTableName,
@@ -47,7 +49,7 @@ class EmployeeLocalDataSource {
   }
 
   Future<int> insertEmployee(EmployeeModel employee) async {
-    final database = await _databaseHelper.database;
+    final database = await _databaseProvider.database;
 
     return await database.transaction(
       (transaction) => transaction.insert(employeeTableName, employee.toJson()),
@@ -55,7 +57,7 @@ class EmployeeLocalDataSource {
   }
 
   Future<int> updateEmployee(EmployeeModel employee) async {
-    final database = await _databaseHelper.database;
+    final database = await _databaseProvider.database;
 
     return await database.transaction(
       (transaction) => transaction.update(
@@ -68,7 +70,7 @@ class EmployeeLocalDataSource {
   }
 
   Future<int> deleteEmployee(EmployeeModel employee) async {
-    final database = await _databaseHelper.database;
+    final database = await _databaseProvider.database;
 
     return await database.transaction(
       (transaction) =>

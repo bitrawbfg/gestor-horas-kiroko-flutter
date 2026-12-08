@@ -30,7 +30,7 @@ class EmployeeRepositoryImpl implements EmployeeRepository {
 
       logger.e(errorMessage, error: exception, stackTrace: stackTrace);
 
-      return Left(DatabaseLockedFailure(errorMessage));
+      return Left(DatabaseFailure(errorMessage));
     } catch (exception, stackTrace) {
       logger.e('Ha ocurrido un error inesperado. ', error: exception, stackTrace: stackTrace);
 
