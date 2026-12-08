@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:gestor_horas/data/models/employee_selection_data.dart';
+import 'package:gestor_horas/features/schedules/domain/entities/schedule_entity.dart';
 
 part 'schedule_model.freezed.dart';
 
@@ -19,8 +20,7 @@ abstract class ScheduleModel with _$ScheduleModel {
     @JsonKey(includeFromJson: false, includeToJson: false)
     @Default([])
     List<EmployeeSelectionData> employeeWeekAssignments,
-    @Default(Color(0xFFFF9000))
-    Color color,
+    @Default(Color(0xFFFF9000)) Color color,
   }) = _ScheduleModel;
 
   factory ScheduleModel.fromJson(Map<String, dynamic> map) {
@@ -61,4 +61,28 @@ abstract class ScheduleModel with _$ScheduleModel {
       'color': color.toARGB32(),
     };
   }
+
+  ScheduleEntity toEntity() => ScheduleEntity(
+    id: id,
+    startFirstTurnTime: startFirstTurnTime,
+    finishFirstTurnTime: finishFirstTurnTime,
+    startSecondTurnTime: startSecondTurnTime,
+    finishSecondTurnTime: finishSecondTurnTime,
+    isSplitShift: isSplitShift,
+    weekdays: weekdays,
+    employeeWeekAssignments: employeeWeekAssignments,
+    color: color,
+  );
+
+  factory ScheduleModel.fromEntity(ScheduleEntity scheduleEntity) => ScheduleModel(
+    id: scheduleEntity.id,
+    startFirstTurnTime: scheduleEntity.startFirstTurnTime,
+    finishFirstTurnTime: scheduleEntity.finishFirstTurnTime,
+    startSecondTurnTime: scheduleEntity.startSecondTurnTime,
+    finishSecondTurnTime: scheduleEntity.finishSecondTurnTime,
+    isSplitShift: scheduleEntity.isSplitShift,
+    weekdays: scheduleEntity.weekdays,
+    employeeWeekAssignments: scheduleEntity.employeeWeekAssignments,
+    color: scheduleEntity.color,
+  );
 }
