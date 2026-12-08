@@ -1,5 +1,5 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
-import 'package:gestor_horas/features/time-trackings/data/models/time_track_model.dart';
+import 'package:gestor_horas/features/time-trackings/domain/entities/time_track_entity.dart';
 
 part 'employee_entity.freezed.dart';
 
@@ -14,7 +14,7 @@ abstract class EmployeeEntity with _$EmployeeEntity {
     required String name,
     @Default(false) bool hasContract,
     @Default(0) int hoursInContract,
-    @JsonKey(includeToJson: false, includeFromJson: false) TimeTrackModel? currentTimeTrack,
+    @JsonKey(includeToJson: false, includeFromJson: false) TimeTrackEntity? currentTimeTrack,
   }) = _EmployeeEntity;
 
   @override

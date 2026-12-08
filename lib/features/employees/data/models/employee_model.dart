@@ -10,16 +10,18 @@ abstract class EmployeeModel with _$EmployeeModel {
   const factory EmployeeModel({
     int? id,
     required String name,
-    required bool hasContract,
-    required int hoursInContract,
+    @Default(false) bool hasContract,
+    @Default(0) int hoursInContract,
   }) = _EmployeeModel;
 
   factory EmployeeModel.fromJson(Map<String, dynamic> map) {
+    final hoursInContract = map['hours_in_contract'];
+
     return EmployeeModel(
       id: map['id_employee'] ?? map['id'],
       name: map['name'],
-      hasContract: map['has_contract'] == 1 ? true : false,
-      hoursInContract: map['hours_in_contract'],
+      hasContract: hoursInContract > 0 ? true : false,
+      hoursInContract: hoursInContract,
     );
   }
 

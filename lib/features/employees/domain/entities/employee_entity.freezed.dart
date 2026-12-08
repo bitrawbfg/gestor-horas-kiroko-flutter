@@ -15,7 +15,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$EmployeeEntity {
 
- int? get id; String get name; bool get hasContract; int get hoursInContract;@JsonKey(includeToJson: false, includeFromJson: false) TimeTrackModel? get currentTimeTrack;
+ int? get id; String get name; bool get hasContract; int get hoursInContract;@JsonKey(includeToJson: false, includeFromJson: false) TimeTrackEntity? get currentTimeTrack;
 /// Create a copy of EmployeeEntity
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -40,11 +40,11 @@ abstract mixin class $EmployeeEntityCopyWith<$Res>  {
   factory $EmployeeEntityCopyWith(EmployeeEntity value, $Res Function(EmployeeEntity) _then) = _$EmployeeEntityCopyWithImpl;
 @useResult
 $Res call({
- int? id, String name, bool hasContract, int hoursInContract,@JsonKey(includeToJson: false, includeFromJson: false) TimeTrackModel? currentTimeTrack
+ int? id, String name, bool hasContract, int hoursInContract,@JsonKey(includeToJson: false, includeFromJson: false) TimeTrackEntity? currentTimeTrack
 });
 
 
-$TimeTrackModelCopyWith<$Res>? get currentTimeTrack;
+$TimeTrackEntityCopyWith<$Res>? get currentTimeTrack;
 
 }
 /// @nodoc
@@ -64,19 +64,19 @@ as int?,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_n
 as String,hasContract: null == hasContract ? _self.hasContract : hasContract // ignore: cast_nullable_to_non_nullable
 as bool,hoursInContract: null == hoursInContract ? _self.hoursInContract : hoursInContract // ignore: cast_nullable_to_non_nullable
 as int,currentTimeTrack: freezed == currentTimeTrack ? _self.currentTimeTrack : currentTimeTrack // ignore: cast_nullable_to_non_nullable
-as TimeTrackModel?,
+as TimeTrackEntity?,
   ));
 }
 /// Create a copy of EmployeeEntity
 /// with the given fields replaced by the non-null parameter values.
 @override
 @pragma('vm:prefer-inline')
-$TimeTrackModelCopyWith<$Res>? get currentTimeTrack {
+$TimeTrackEntityCopyWith<$Res>? get currentTimeTrack {
     if (_self.currentTimeTrack == null) {
     return null;
   }
 
-  return $TimeTrackModelCopyWith<$Res>(_self.currentTimeTrack!, (value) {
+  return $TimeTrackEntityCopyWith<$Res>(_self.currentTimeTrack!, (value) {
     return _then(_self.copyWith(currentTimeTrack: value));
   });
 }
@@ -161,7 +161,7 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int? id,  String name,  bool hasContract,  int hoursInContract, @JsonKey(includeToJson: false, includeFromJson: false)  TimeTrackModel? currentTimeTrack)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int? id,  String name,  bool hasContract,  int hoursInContract, @JsonKey(includeToJson: false, includeFromJson: false)  TimeTrackEntity? currentTimeTrack)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _EmployeeEntity() when $default != null:
 return $default(_that.id,_that.name,_that.hasContract,_that.hoursInContract,_that.currentTimeTrack);case _:
@@ -182,7 +182,7 @@ return $default(_that.id,_that.name,_that.hasContract,_that.hoursInContract,_tha
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int? id,  String name,  bool hasContract,  int hoursInContract, @JsonKey(includeToJson: false, includeFromJson: false)  TimeTrackModel? currentTimeTrack)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int? id,  String name,  bool hasContract,  int hoursInContract, @JsonKey(includeToJson: false, includeFromJson: false)  TimeTrackEntity? currentTimeTrack)  $default,) {final _that = this;
 switch (_that) {
 case _EmployeeEntity():
 return $default(_that.id,_that.name,_that.hasContract,_that.hoursInContract,_that.currentTimeTrack);case _:
@@ -202,7 +202,7 @@ return $default(_that.id,_that.name,_that.hasContract,_that.hoursInContract,_tha
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int? id,  String name,  bool hasContract,  int hoursInContract, @JsonKey(includeToJson: false, includeFromJson: false)  TimeTrackModel? currentTimeTrack)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int? id,  String name,  bool hasContract,  int hoursInContract, @JsonKey(includeToJson: false, includeFromJson: false)  TimeTrackEntity? currentTimeTrack)?  $default,) {final _that = this;
 switch (_that) {
 case _EmployeeEntity() when $default != null:
 return $default(_that.id,_that.name,_that.hasContract,_that.hoursInContract,_that.currentTimeTrack);case _:
@@ -224,7 +224,7 @@ class _EmployeeEntity extends EmployeeEntity {
 @override final  String name;
 @override@JsonKey() final  bool hasContract;
 @override@JsonKey() final  int hoursInContract;
-@override@JsonKey(includeToJson: false, includeFromJson: false) final  TimeTrackModel? currentTimeTrack;
+@override@JsonKey(includeToJson: false, includeFromJson: false) final  TimeTrackEntity? currentTimeTrack;
 
 /// Create a copy of EmployeeEntity
 /// with the given fields replaced by the non-null parameter values.
@@ -249,11 +249,11 @@ abstract mixin class _$EmployeeEntityCopyWith<$Res> implements $EmployeeEntityCo
   factory _$EmployeeEntityCopyWith(_EmployeeEntity value, $Res Function(_EmployeeEntity) _then) = __$EmployeeEntityCopyWithImpl;
 @override @useResult
 $Res call({
- int? id, String name, bool hasContract, int hoursInContract,@JsonKey(includeToJson: false, includeFromJson: false) TimeTrackModel? currentTimeTrack
+ int? id, String name, bool hasContract, int hoursInContract,@JsonKey(includeToJson: false, includeFromJson: false) TimeTrackEntity? currentTimeTrack
 });
 
 
-@override $TimeTrackModelCopyWith<$Res>? get currentTimeTrack;
+@override $TimeTrackEntityCopyWith<$Res>? get currentTimeTrack;
 
 }
 /// @nodoc
@@ -273,7 +273,7 @@ as int?,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_n
 as String,hasContract: null == hasContract ? _self.hasContract : hasContract // ignore: cast_nullable_to_non_nullable
 as bool,hoursInContract: null == hoursInContract ? _self.hoursInContract : hoursInContract // ignore: cast_nullable_to_non_nullable
 as int,currentTimeTrack: freezed == currentTimeTrack ? _self.currentTimeTrack : currentTimeTrack // ignore: cast_nullable_to_non_nullable
-as TimeTrackModel?,
+as TimeTrackEntity?,
   ));
 }
 
@@ -281,12 +281,12 @@ as TimeTrackModel?,
 /// with the given fields replaced by the non-null parameter values.
 @override
 @pragma('vm:prefer-inline')
-$TimeTrackModelCopyWith<$Res>? get currentTimeTrack {
+$TimeTrackEntityCopyWith<$Res>? get currentTimeTrack {
     if (_self.currentTimeTrack == null) {
     return null;
   }
 
-  return $TimeTrackModelCopyWith<$Res>(_self.currentTimeTrack!, (value) {
+  return $TimeTrackEntityCopyWith<$Res>(_self.currentTimeTrack!, (value) {
     return _then(_self.copyWith(currentTimeTrack: value));
   });
 }

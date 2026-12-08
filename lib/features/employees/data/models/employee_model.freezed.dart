@@ -215,13 +215,13 @@ return $default(_that.id,_that.name,_that.hasContract,_that.hoursInContract);cas
 
 
 class _EmployeeModel extends EmployeeModel {
-  const _EmployeeModel({this.id, required this.name, required this.hasContract, required this.hoursInContract}): super._();
+  const _EmployeeModel({this.id, required this.name, this.hasContract = false, this.hoursInContract = 0}): super._();
   
 
 @override final  int? id;
 @override final  String name;
-@override final  bool hasContract;
-@override final  int hoursInContract;
+@override@JsonKey() final  bool hasContract;
+@override@JsonKey() final  int hoursInContract;
 
 /// Create a copy of EmployeeModel
 /// with the given fields replaced by the non-null parameter values.
