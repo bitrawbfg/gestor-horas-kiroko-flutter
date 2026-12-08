@@ -1,35 +1,192 @@
-import 'package:gestor_horas/core/database/database_helper.dart';
+import 'package:gestor_horas/core/database/database_provider.dart';
+import 'package:gestor_horas/core/error/exceptions.dart';
+import 'package:gestor_horas/data/models/employee_selection_data.dart' show EmployeeSelectionData;
+import 'package:gestor_horas/data/models/weekdays_enum.dart';
 import 'package:gestor_horas/features/employees/data/models/employee_model.dart';
+import 'package:gestor_horas/features/schedules/data/models/schedule_model.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 class ScheduleLocalDataSource {
-  static const String employeeTableName = 'employees';
-  final DatabaseHelper _databaseHelper;
+  static const String scheduleTableName = 'schedules';
+  static const String scheduleEmployeeTableName = 'employee_schedules';
+  final DatabaseProvider _databaseHelper;
+  final getEmployeesQuery = '''
+    SELECT 
+      E.id AS id_employee,
+      E.name,
+      E.hours_in_contract,
+      S.id AS id_schedule,
+      S.start_time,
+      S.finish_time,
+      S.start_second_time,
+      S.finish_second_time,
+      S.weekdays,
+      S.color,
+      ES.assigned_week
+    FROM schedules AS S
+    RIGHT JOIN employee_schedules AS ES ON ES.id_schedule = S.id
+    RIGHT JOIN employees AS E ON ES.id_employee = E.id
+    ''';
 
   ScheduleLocalDataSource({required this._databaseHelper});
 
-  Future<List<EmployeeModel>> getEmployees() async {
+  Future<List<ScheduleModel>> getSchedules() async {
     final database = await _databaseHelper.database;
 
-    final List<Map<String, dynamic>> employeeQueryResults = await database.rawQuery(
-      '''SELECT *, E.id AS id_employee FROM employees as E 
-          LEFT JOIN employee_schedules AS ES ON E.id = ES.id_employee 
-          LEFT JOIN schedules AS S ON S.id = ES.id_schedule''',
+    final queryResults = await database.rawQuery(getEmployeesQuery);
+
+    Map<String, ScheduleModel> schedules = _convertQueryResultIntoScheduleWithAssignments(
+      queryResults,
     );
 
-    return employeeQueryResults.map((employee) => EmployeeModel.fromJson(employee)).toList();
+    return schedules.values.toList();
   }
 
-  Future<int> insertEmployee(EmployeeModel employee) async {
-    try {
-      final database = await _databaseHelper.database;
+  Future<List<ScheduleModel>> getAllSchedulesByEmployee(int employeeId) async {
+    final database = await _databaseHelper.database;
+    final queryResults = await database.rawQuery('$getEmployeesQuery WHERE id_employee = ?', [
+      employeeId,
+    ]);
 
-      return await database.transaction(
-        (transaction) => transaction.insert(employeeTableName, employee.toJson()),
+    if (queryResults.isEmpty) {
+      throw ObjectNotFoundByIdException(
+        'No se ha encontrado un horario asignado al empleado con id $employeeId',
       );
-    } on DatabaseException catch (exception) {
-      print(exception);
-      return 0;
     }
+
+    Map<String, ScheduleModel> schedules = _convertQueryResultIntoScheduleWithAssignments(
+      queryResults,
+    );
+
+    return schedules.values.toList();
+  }
+
+  Future<ScheduleModel> getScheduleById(int id) async {
+    final database = await _databaseHelper.database;
+    final queryResults = await database.rawQuery('$getEmployeesQuery WHERE id_schedule = ?', [id]);
+
+    Map<String, ScheduleModel> schedules = _convertQueryResultIntoScheduleWithAssignments(
+      queryResults,
+    );
+
+    if (queryResults.isEmpty) {
+      throw ObjectNotFoundByIdException(
+        'No se ha encontrado un horario con id $id',
+      );
+    }
+
+    return schedules.values.first;
+  }
+
+  Future<int> insertSchedule(ScheduleModel schedule) async {
+    final database = await _databaseHelper.database;
+
+    return await database.transaction((transaction) async {
+      int insertedId = await transaction.insert(scheduleTableName, schedule.toJson());
+
+      await insertEmployeeWeekAssignments(schedule, transaction);
+
+      return insertedId;
+    });
+  }
+
+  Future<void> updateSchedule(ScheduleModel schedule) async {
+    final database = await _databaseHelper.database;
+
+    int changesMade = await database.transaction((transaction) async {
+      int changes = await transaction.update(
+        scheduleTableName,
+        schedule.toJson(),
+        where: 'id = ?',
+        whereArgs: [schedule.id],
+      );
+
+      await deleteEmployeeWeekAssignments(transaction, schedule);
+      await insertEmployeeWeekAssignments(schedule, transaction);
+
+      return changes;
+    });
+
+    if (changesMade != 1) {
+      throw NoObjectsModifiedException('El horario no se ha podido modificar.');
+    }
+  }
+
+  Future<void> deleteSchedule(ScheduleModel schedule) async {
+    final database = await _databaseHelper.database;
+
+    int changesMade = await database.transaction((transaction) async {
+      await deleteEmployeeWeekAssignments(transaction, schedule);
+
+      return transaction.delete(scheduleTableName, where: 'id = ?', whereArgs: [schedule.id]);
+    });
+
+    if (changesMade != 1) {
+      throw NoObjectsModifiedException('El horario no se ha podido eliminar.');
+    }
+  }
+
+  Future<void> insertEmployeeWeekAssignments(
+    ScheduleModel schedule,
+    Transaction transaction,
+  ) async {
+    if (schedule.employeeWeekAssignments.isNotEmpty) {
+      var batch = transaction.batch();
+
+      for (var assignment in schedule.employeeWeekAssignments) {
+        Map<String, Object?> json = {
+          'id_employee': assignment.selectedEmployee!.id,
+          'id_schedule': schedule.id,
+          'assigned_week': assignment.weekdayEnum,
+        };
+
+        batch.insert('table', json);
+      }
+
+      await batch.commit();
+    }
+  }
+
+  Future<void> deleteEmployeeWeekAssignments(
+    Transaction transaction,
+    ScheduleModel schedule,
+  ) async {
+    await transaction.delete(
+      scheduleEmployeeTableName,
+      where: 'id_schedule = ?',
+      whereArgs: [schedule.id],
+    );
+  }
+
+  Map<String, ScheduleModel> _convertQueryResultIntoScheduleWithAssignments(
+    List<Map<String, Object?>> queryResults,
+  ) {
+    Map<String, ScheduleModel> schedules = {};
+
+    for (var row in queryResults) {
+      String scheduleId = row['id_schedule'].toString();
+      EmployeeModel? employee = row['id_employee'] != null ? EmployeeModel.fromJson(row) : null;
+      String weekAssigned = row['assigned_week'] != null ? row['assigned_week'].toString() : '';
+
+      if (!schedules.containsKey(scheduleId)) {
+        schedules[scheduleId] = ScheduleModel.fromJson(row);
+      }
+
+      if (employee != null) {
+        ScheduleModel currentSchedules = schedules[scheduleId]!;
+
+        schedules[scheduleId] = currentSchedules.copyWith(
+          employeeWeekAssignments: [
+            ...currentSchedules.employeeWeekAssignments,
+            EmployeeSelectionData(
+              selectedEmployee: employee.toEntity(),
+              weekdayEnum: WeekdaysEnumExtension.fromValue(weekAssigned),
+            ),
+          ],
+        );
+      }
+    }
+
+    return schedules;
   }
 }
