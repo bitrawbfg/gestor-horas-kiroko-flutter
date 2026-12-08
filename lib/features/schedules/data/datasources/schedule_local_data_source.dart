@@ -1,16 +1,17 @@
 import 'package:gestor_horas/core/database/database_provider.dart';
 import 'package:gestor_horas/core/error/exceptions.dart';
-import 'package:gestor_horas/data/models/employee_selection_data.dart' show EmployeeSelectionData;
+import 'package:gestor_horas/data/models/employee_selection_data.dart';
 import 'package:gestor_horas/data/models/weekdays_enum.dart';
 import 'package:gestor_horas/features/employees/data/models/employee_model.dart';
 import 'package:gestor_horas/features/schedules/data/models/schedule_model.dart';
+import 'package:gestor_horas/features/schedules/domain/entities/schedule_entity.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 class ScheduleLocalDataSource {
   static const String scheduleTableName = 'schedules';
   static const String scheduleEmployeeTableName = 'employee_schedules';
   final DatabaseProvider _databaseHelper;
-  final getEmployeesQuery = '''
+  final _getEmployeesQuery = '''
     SELECT 
       E.id AS id_employee,
       E.name,
@@ -33,7 +34,7 @@ class ScheduleLocalDataSource {
   Future<List<ScheduleModel>> getSchedules() async {
     final database = await _databaseHelper.database;
 
-    final queryResults = await database.rawQuery(getEmployeesQuery);
+    final queryResults = await database.rawQuery(_getEmployeesQuery);
 
     Map<String, ScheduleModel> schedules = _convertQueryResultIntoScheduleWithAssignments(
       queryResults,
@@ -44,7 +45,7 @@ class ScheduleLocalDataSource {
 
   Future<List<ScheduleModel>> getAllSchedulesByEmployee(int employeeId) async {
     final database = await _databaseHelper.database;
-    final queryResults = await database.rawQuery('$getEmployeesQuery WHERE id_employee = ?', [
+    final queryResults = await database.rawQuery('$_getEmployeesQuery WHERE id_employee = ?', [
       employeeId,
     ]);
 
@@ -63,46 +64,47 @@ class ScheduleLocalDataSource {
 
   Future<ScheduleModel> getScheduleById(int id) async {
     final database = await _databaseHelper.database;
-    final queryResults = await database.rawQuery('$getEmployeesQuery WHERE id_schedule = ?', [id]);
+    final queryResults = await database.rawQuery('$_getEmployeesQuery WHERE id_schedule = ?', [id]);
 
     Map<String, ScheduleModel> schedules = _convertQueryResultIntoScheduleWithAssignments(
       queryResults,
     );
 
     if (queryResults.isEmpty) {
-      throw ObjectNotFoundByIdException(
-        'No se ha encontrado un horario con id $id',
-      );
+      throw ObjectNotFoundByIdException('No se ha encontrado un horario con id $id');
     }
 
     return schedules.values.first;
   }
 
-  Future<int> insertSchedule(ScheduleModel schedule) async {
+  Future<int> insertSchedule(ScheduleEntity schedule) async {
     final database = await _databaseHelper.database;
 
     return await database.transaction((transaction) async {
-      int insertedId = await transaction.insert(scheduleTableName, schedule.toJson());
+      int insertedId = await transaction.insert(
+        scheduleTableName,
+        ScheduleModel.fromEntity(schedule).toJson(),
+      );
 
-      await insertEmployeeWeekAssignments(schedule, transaction);
+      await _insertEmployeeWeekAssignments(ScheduleModel.fromEntity(schedule), transaction);
 
       return insertedId;
     });
   }
 
-  Future<void> updateSchedule(ScheduleModel schedule) async {
+  Future<void> updateSchedule(ScheduleEntity schedule) async {
     final database = await _databaseHelper.database;
 
     int changesMade = await database.transaction((transaction) async {
       int changes = await transaction.update(
         scheduleTableName,
-        schedule.toJson(),
+        ScheduleModel.fromEntity(schedule).toJson(),
         where: 'id = ?',
         whereArgs: [schedule.id],
       );
 
-      await deleteEmployeeWeekAssignments(transaction, schedule);
-      await insertEmployeeWeekAssignments(schedule, transaction);
+      await _deleteEmployeeWeekAssignments(transaction, ScheduleModel.fromEntity(schedule));
+      await _insertEmployeeWeekAssignments(ScheduleModel.fromEntity(schedule), transaction);
 
       return changes;
     });
@@ -112,11 +114,11 @@ class ScheduleLocalDataSource {
     }
   }
 
-  Future<void> deleteSchedule(ScheduleModel schedule) async {
+  Future<void> deleteSchedule(ScheduleEntity schedule) async {
     final database = await _databaseHelper.database;
 
     int changesMade = await database.transaction((transaction) async {
-      await deleteEmployeeWeekAssignments(transaction, schedule);
+      await _deleteEmployeeWeekAssignments(transaction, ScheduleModel.fromEntity(schedule));
 
       return transaction.delete(scheduleTableName, where: 'id = ?', whereArgs: [schedule.id]);
     });
@@ -126,7 +128,7 @@ class ScheduleLocalDataSource {
     }
   }
 
-  Future<void> insertEmployeeWeekAssignments(
+  Future<void> _insertEmployeeWeekAssignments(
     ScheduleModel schedule,
     Transaction transaction,
   ) async {
@@ -147,7 +149,7 @@ class ScheduleLocalDataSource {
     }
   }
 
-  Future<void> deleteEmployeeWeekAssignments(
+  Future<void> _deleteEmployeeWeekAssignments(
     Transaction transaction,
     ScheduleModel schedule,
   ) async {

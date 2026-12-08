@@ -1,213 +1,59 @@
-import 'package:gestor_horas/core/database/database_helper.dart';
-import 'package:gestor_horas/data/models/employee_selection_data.dart';
-import 'package:gestor_horas/features/employees/data/models/employee_model.dart';
+import 'package:dartz/dartz.dart';
+import 'package:gestor_horas/core/error/failure.dart';
+import 'package:gestor_horas/core/usecases/repository_exceptions_handler.dart';
+import 'package:gestor_horas/features/schedules/data/datasources/schedule_local_data_source.dart';
 import 'package:gestor_horas/features/schedules/data/models/schedule_model.dart';
-import 'package:gestor_horas/data/models/weekdays_enum.dart';
+import 'package:gestor_horas/features/schedules/domain/entities/schedule_entity.dart';
 import 'package:gestor_horas/features/schedules/domain/repositories/schedule_repository.dart';
-import 'package:sqflite/sqflite.dart';
 
 class ScheduleRepositoryImpl implements ScheduleRepository {
-  final DatabaseHelper _databaseHelper = DatabaseHelper();
+  final ScheduleLocalDataSource dataSource;
 
-  static const String schedulesTable = 'schedules';
-  static const String employeeScheduleTable = 'employee_schedules';
-
-  @override
-  Future<int> insertSchedule(ScheduleModel schedule, {DatabaseExecutor? executor}) async {
-    final database = executor ?? await _databaseHelper.database;
-
-    return await database.insert(schedulesTable, schedule.toJson());
-  }
-
-  Future<void> assignScheduleToEmployee(
-    int employeeId,
-    int scheduleId,
-    String assignedWeek, {
-    DatabaseExecutor? executor,
-  }) async {
-    final database = executor ?? await _databaseHelper.database;
-
-    await database.insert(employeeScheduleTable, {
-      'id_employee': employeeId,
-      'id_schedule': scheduleId,
-      'assigned_week': assignedWeek,
-    });
-  }
-
-  Future<int> insertScheduleForEmployee(ScheduleModel schedule) async {
-    final database = await _databaseHelper.database;
-
-    List<EmployeeSelectionData> employeeAssignations = schedule.employeeWeekAssignments;
-
-    return await database.transaction((transaction) async {
-      int scheduleId = await insertSchedule(schedule, executor: transaction);
-
-      for (EmployeeSelectionData assignation in employeeAssignations) {
-        if (assignation.selectedEmployee != null && assignation.weekdayEnum != null) {
-          await assignScheduleToEmployee(
-            assignation.selectedEmployee!.id!,
-            scheduleId,
-            assignation.weekdayEnum!.value,
-            executor: transaction,
-          );
-        }
-      }
-
-      return scheduleId;
-    });
-  }
+  ScheduleRepositoryImpl({required this.dataSource});
 
   @override
-  Future<void> updateSchedule(ScheduleModel schedule) async {
-    final database = await _databaseHelper.database;
+  Future<Either<Failure, List<ScheduleEntity>>> getSchedules() async {
+    Either<Failure, List<ScheduleModel>> either = await RepositoryExceptionsHandler.execute(
+      () => dataSource.getSchedules(),
+    );
 
-    List<EmployeeSelectionData> employeeWeekAssignments = schedule.employeeWeekAssignments;
-
-    await database.transaction((transaction) async {
-      await transaction.update(
-        schedulesTable,
-        schedule.toJson(),
-        where: 'id = ?',
-        whereArgs: [schedule.id],
-      );
-
-      await deleteEmployeeAssignmentsFromSchedule(transaction, schedule);
-
-      for (EmployeeSelectionData employeeWeekAssignment in employeeWeekAssignments) {
-        if (employeeWeekAssignment.selectedEmployee != null &&
-            employeeWeekAssignment.weekdayEnum != null) {
-          assignScheduleToEmployee(
-            employeeWeekAssignment.selectedEmployee!.id!,
-            schedule.id!,
-            employeeWeekAssignment.weekdayEnum!.value,
-            executor: transaction,
-          );
-        }
-      }
-    });
-  }
-
-  Future<void> deleteEmployeeAssignmentsFromSchedule(
-    Transaction transaction,
-    ScheduleModel schedule,
-  ) async {
-    await transaction.delete(
-      'employee_schedules',
-      where: 'id_schedule = ?',
-      whereArgs: [schedule.id],
+    return either.map(
+      (scheduleList) => scheduleList.map((schedule) => schedule.toEntity()).toList(),
     );
   }
 
   @override
-  Future<void> deleteSchedule(ScheduleModel schedule) async {
-    final database = await _databaseHelper.database;
-
-    await database.transaction((transaction) async {
-      await deleteEmployeeAssignmentsFromSchedule(transaction, schedule);
-
-      await transaction.delete(schedulesTable, where: 'id = ?', whereArgs: [schedule.id]);
-    });
-  }
-
-  @override
-  Future<ScheduleModel> getScheduleById(int id) async {
-    final database = await _databaseHelper.database;
-    final List<Map<String, dynamic>> schedules = await database.query(
-      schedulesTable,
-      where: 'id = ?',
-      whereArgs: [id],
+  Future<Either<Failure, List<ScheduleEntity>>> getAllSchedulesByEmployee(int employeeId) async {
+    Either<Failure, List<ScheduleModel>> either = await RepositoryExceptionsHandler.execute(
+      () => dataSource.getAllSchedulesByEmployee(employeeId),
     );
 
-    return List.generate(schedules.length, (schedule) {
-      return ScheduleModel.fromJson(schedules[schedule]);
-    }).firstWhere((schedule) => schedule.id == id);
+    return either.map(
+      (scheduleList) => scheduleList.map((schedule) => schedule.toEntity()).toList(),
+    );
   }
 
   @override
-  Future<List<ScheduleModel>> getAllSchedules() async {
-    final database = await _databaseHelper.database;
-    final List<Map<String, dynamic>> schedulesRaw = await database.rawQuery('''
-    SELECT 
-      E.id AS id_employee,
-      E.name,
-      E.has_contract,
-      E.hours_in_contract,
-      S.id AS id_schedule,
-      S.start_time,
-      S.finish_time,
-      S.start_second_time,
-      S.finish_second_time,
-      S.is_split_shift,
-      S.weekdays,
-      S.color,
-      ES.assigned_week
-    FROM employees AS E 
-    RIGHT JOIN employee_schedules AS ES ON ES.id_employee = E.id
-    RIGHT JOIN schedules AS S ON ES.id_schedule = S.id
-    ''');
-
-    Map<String, ScheduleModel> schedules = {};
-
-    for (var row in schedulesRaw) {
-      String scheduleId = row['id_schedule'].toString();
-      EmployeeModel? employee = row['id_employee'] != null ? EmployeeModel.fromJson(row) : null;
-      String weekAssigned = row['assigned_week'] ?? '';
-
-      if (!schedules.containsKey(scheduleId)) {
-        schedules[scheduleId] = ScheduleModel.fromJson(row);
-      }
-
-      if (employee != null) {
-        ScheduleModel currentSchedules = schedules[scheduleId]!;
-
-        schedules[scheduleId] = currentSchedules.copyWith(
-          employeeWeekAssignments: [
-            ...currentSchedules.employeeWeekAssignments,
-            EmployeeSelectionData(
-              selectedEmployee: employee.toEntity(),
-              weekdayEnum: WeekdaysEnumExtension.fromValue(weekAssigned),
-            ),
-          ],
-        );
-      }
-    }
-
-    return schedules.values.toList();
-  }
-
-  @override
-  Future<List<ScheduleModel>> getAllSchedulesByEmployee(ScheduleModel schedule) async {
-    final database = await _databaseHelper.database;
-    final List<Map<String, dynamic>> schedules = await database.query(
-      schedulesTable,
-      where: 'id = ?',
-      whereArgs: [schedule.id],
+  Future<Either<Failure, ScheduleEntity>> getScheduleById(int id) async {
+    Either<Failure, ScheduleModel> either = await RepositoryExceptionsHandler.execute(
+      () => dataSource.getScheduleById(id),
     );
 
-    return List.generate(schedules.length, (schedule) {
-      return ScheduleModel.fromJson(schedules[schedule]);
-    });
+    return either.map((schedule) => schedule.toEntity());
   }
 
-  Future<void> insertScheduleWithAssignment({
-    required ScheduleModel schedule,
-    required List<Map<String, dynamic>> assignations,
-  }) async {
-    final database = await _databaseHelper.database;
+  @override
+  Future<Either<Failure, int>> insertSchedule(ScheduleEntity schedule) async {
+    return await RepositoryExceptionsHandler.execute(() => dataSource.insertSchedule(schedule));
+  }
 
-    await database.transaction((transaction) async {
-      final int scheduleId = await transaction.insert(schedulesTable, schedule.toJson());
+  @override
+  Future<Either<Failure, void>> updateSchedule(ScheduleEntity schedule) async {
+    return await RepositoryExceptionsHandler.execute(() => dataSource.updateSchedule(schedule));
+  }
 
-      final batch = transaction.batch();
-
-      for (var assignment in assignations) {
-        final Map<String, dynamic> rowToInsert = Map.from(assignment);
-        rowToInsert['id_schedule'] = scheduleId;
-
-        batch.insert(employeeScheduleTable, rowToInsert);
-      }
-
-      await batch.commit(noResult: true);
-    });
+  @override
+  Future<Either<Failure, void>> deleteSchedule(ScheduleEntity schedule) async {
+    return await RepositoryExceptionsHandler.execute(() => dataSource.deleteSchedule(schedule));
   }
 }
