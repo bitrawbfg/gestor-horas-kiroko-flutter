@@ -1,10 +1,14 @@
 import 'package:gestor_horas/core/database/database_helper.dart';
+import 'package:gestor_horas/core/database/database_provider.dart';
 import 'package:gestor_horas/features/employees/data/datasources/employee_local_data_source.dart';
 import 'package:gestor_horas/features/employees/data/repositories/employee_repository_impl.dart';
-import 'package:gestor_horas/features/time-trackings/data/datasources/time_tracking_local_data_source.dart';
-import 'package:gestor_horas/features/time-trackings/data/repositories/time_tracking_repository_impl.dart';
+import 'package:gestor_horas/features/schedules/data/datasources/schedule_local_data_source.dart';
+import 'package:gestor_horas/features/schedules/data/repositories/schedule_repository_impl.dart';
+import 'package:gestor_horas/features/schedules/domain/repositories/schedule_repository.dart';
+import 'package:gestor_horas/features/time-trackings/data/datasources/time_track_local_data_source.dart';
+import 'package:gestor_horas/features/time-trackings/data/repositories/time_track_repository_impl.dart';
 import 'package:gestor_horas/features/employees/domain/repositories/employee_repository.dart';
-import 'package:gestor_horas/features/time-trackings/domain/repositories/time_tracking_repository.dart';
+import 'package:gestor_horas/features/time-trackings/domain/repositories/time_track_repository.dart';
 import 'package:gestor_horas/features/schedules/presentation/viewmodels/schedule_view_model.dart';
 import 'package:gestor_horas/features/time-trackings/presentation/viewmodels/time_track_viewmodel.dart';
 import 'package:gestor_horas/features/employees/presentation/viewmodels/employee_viewmodel.dart';
@@ -14,26 +18,40 @@ import 'package:side_panel/side_panel.dart';
 
 final locator = GetIt.instance;
 
-void setupLocator() {
-  DatabaseHelper databaseHelper = DatabaseHelper();
+Future<void> setupLocator() async {
+  DatabaseProvider databaseProvider = DatabaseHelper();
 
-  TimeTrackingRepository timeTrackingRepository = TimeTrackingRepositoryImpl(
-    localDataSource: TimeTrackingLocalDataSource(databaseProvider: databaseHelper),
+  TimeTrackLocalDataSource timeTrackDataSource = TimeTrackLocalDataSource(
+    databaseProvider: databaseProvider,
   );
-  EmployeeRepository employeeRepository = EmployeeRepositoryImpl(
-    localDataSource: EmployeeLocalDataSource(databaseProvider: DatabaseHelper()),
+  EmployeeLocalDataSource employeeDataSource = EmployeeLocalDataSource(
+    databaseProvider: databaseProvider,
+  );
+  ScheduleLocalDataSource scheduleDataSource = ScheduleLocalDataSource(
+    databaseProvider: databaseProvider,
   );
 
-  locator.registerLazySingleton<DateViewModel>(() => DateViewModel());
-  locator.registerLazySingleton<EmployeeViewModel>(
-    () => EmployeeViewModel(
-      employeesRepository: employeeRepository,
-      timeTrackRepository: timeTrackingRepository,
-    ),
+  TimeTrackRepository timeTrackRepository = TimeTrackRepositoryImpl(
+    dataSource: timeTrackDataSource,
   );
-  locator.registerLazySingleton<SidePanelController>(() => SidePanelController());
-  locator.registerLazySingleton<ScheduleViewModel>(() => ScheduleViewModel());
-  locator.registerLazySingleton<TimeTrackViewModel>(
-    () => TimeTrackViewModel(timeTrackingRepository),
+  EmployeeRepository employeeRepository = EmployeeRepositoryImpl(dataSource: employeeDataSource);
+  ScheduleRepository scheduleRepository = ScheduleRepositoryImpl(dataSource: scheduleDataSource);
+
+  DateViewModel dateViewModel = DateViewModel();
+  EmployeeViewModel employeeViewModel = EmployeeViewModel(
+    employeesRepository: employeeRepository,
+    timeTrackRepository: timeTrackRepository,
   );
+  SidePanelController sidePanelController = SidePanelController();
+  ScheduleViewModel scheduleViewModel = ScheduleViewModel(scheduleRepository: scheduleRepository);
+  TimeTrackViewModel timeTrackViewModel = TimeTrackViewModel(
+    timeTrackRepository: timeTrackRepository,
+    dateViewModel: dateViewModel,
+  );
+
+  locator.registerLazySingleton<DateViewModel>(() => dateViewModel);
+  locator.registerLazySingleton<EmployeeViewModel>(() => employeeViewModel);
+  locator.registerLazySingleton<SidePanelController>(() => sidePanelController);
+  locator.registerLazySingleton<ScheduleViewModel>(() => scheduleViewModel);
+  locator.registerLazySingleton<TimeTrackViewModel>(() => timeTrackViewModel);
 }

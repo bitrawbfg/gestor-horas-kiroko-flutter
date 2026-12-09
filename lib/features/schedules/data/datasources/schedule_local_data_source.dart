@@ -10,7 +10,7 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 class ScheduleLocalDataSource {
   static const String scheduleTableName = 'schedules';
   static const String scheduleEmployeeTableName = 'employee_schedules';
-  final DatabaseProvider _databaseHelper;
+  final DatabaseProvider _databaseProvider;
   final _getEmployeesQuery = '''
     SELECT 
       E.id AS id_employee,
@@ -29,10 +29,10 @@ class ScheduleLocalDataSource {
     RIGHT JOIN employees AS E ON ES.id_employee = E.id
     ''';
 
-  ScheduleLocalDataSource({required this._databaseHelper});
+  ScheduleLocalDataSource({required this._databaseProvider});
 
   Future<List<ScheduleModel>> getSchedules() async {
-    final database = await _databaseHelper.database;
+    final database = await _databaseProvider.database;
 
     final queryResults = await database.rawQuery(_getEmployeesQuery);
 
@@ -44,7 +44,7 @@ class ScheduleLocalDataSource {
   }
 
   Future<List<ScheduleModel>> getAllSchedulesByEmployee(int employeeId) async {
-    final database = await _databaseHelper.database;
+    final database = await _databaseProvider.database;
     final queryResults = await database.rawQuery('$_getEmployeesQuery WHERE id_employee = ?', [
       employeeId,
     ]);
@@ -63,7 +63,7 @@ class ScheduleLocalDataSource {
   }
 
   Future<ScheduleModel> getScheduleById(int id) async {
-    final database = await _databaseHelper.database;
+    final database = await _databaseProvider.database;
     final queryResults = await database.rawQuery('$_getEmployeesQuery WHERE id_schedule = ?', [id]);
 
     Map<String, ScheduleModel> schedules = _convertQueryResultIntoScheduleWithAssignments(
@@ -78,7 +78,7 @@ class ScheduleLocalDataSource {
   }
 
   Future<int> insertSchedule(ScheduleEntity schedule) async {
-    final database = await _databaseHelper.database;
+    final database = await _databaseProvider.database;
 
     return await database.transaction((transaction) async {
       int insertedId = await transaction.insert(
@@ -93,7 +93,7 @@ class ScheduleLocalDataSource {
   }
 
   Future<void> updateSchedule(ScheduleEntity schedule) async {
-    final database = await _databaseHelper.database;
+    final database = await _databaseProvider.database;
 
     int changesMade = await database.transaction((transaction) async {
       int changes = await transaction.update(
@@ -115,7 +115,7 @@ class ScheduleLocalDataSource {
   }
 
   Future<void> deleteSchedule(ScheduleEntity schedule) async {
-    final database = await _databaseHelper.database;
+    final database = await _databaseProvider.database;
 
     int changesMade = await database.transaction((transaction) async {
       await _deleteEmployeeWeekAssignments(transaction, ScheduleModel.fromEntity(schedule));

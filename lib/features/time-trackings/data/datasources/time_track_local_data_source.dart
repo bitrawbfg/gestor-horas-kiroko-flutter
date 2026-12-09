@@ -4,11 +4,11 @@ import 'package:gestor_horas/features/time-trackings/data/models/time_track_mode
 import 'package:gestor_horas/features/time-trackings/domain/entities/time_track_entity.dart';
 import 'package:intl/intl.dart';
 
-class TimeTrackingLocalDataSource {
+class TimeTrackLocalDataSource {
   static const String timeTrackTableName = 'time_trackings';
   final DatabaseProvider _databaseProvider;
 
-  TimeTrackingLocalDataSource({required this._databaseProvider});
+  TimeTrackLocalDataSource({required this._databaseProvider});
 
   Future<List<TimeTrackModel>> getTimeTrackingsByDateRange(DateTime startAt, DateTime endAt) async {
     final database = await _databaseProvider.database;
@@ -57,7 +57,10 @@ class TimeTrackingLocalDataSource {
     return TimeTrackModel.fromJson(queryResults.single);
   }
 
-  Future<void> stopTimeTrack(TimeTrackEntity firstTimeTrack, {TimeTrackEntity? secondTimeTrack}) async {
+  Future<void> stopTimeTrack(
+    TimeTrackEntity firstTimeTrack, {
+    TimeTrackEntity? secondTimeTrack,
+  }) async {
     final database = await _databaseProvider.database;
 
     return await database.transaction((transaction) async {
