@@ -1,6 +1,7 @@
 import 'package:gestor_horas/core/database/database_provider.dart';
 import 'package:gestor_horas/core/error/exceptions.dart';
 import 'package:gestor_horas/features/employees/data/models/employee_model.dart';
+import 'package:gestor_horas/features/employees/domain/entities/employee_entity.dart';
 
 class EmployeeLocalDataSource {
   static const String employeeTableName = 'employees';
@@ -48,28 +49,28 @@ class EmployeeLocalDataSource {
     return employeeQueryResults.map((employee) => EmployeeModel.fromJson(employee)).toList();
   }
 
-  Future<int> insertEmployee(EmployeeModel employee) async {
+  Future<int> insertEmployee(EmployeeEntity employee) async {
     final database = await _databaseProvider.database;
 
     return await database.transaction(
-      (transaction) => transaction.insert(employeeTableName, employee.toJson()),
+      (transaction) => transaction.insert(employeeTableName, EmployeeModel.fromEntity(employee).toJson()),
     );
   }
 
-  Future<int> updateEmployee(EmployeeModel employee) async {
+  Future<int> updateEmployee(EmployeeEntity employee) async {
     final database = await _databaseProvider.database;
 
     return await database.transaction(
       (transaction) => transaction.update(
         employeeTableName,
-        employee.toJson(),
+        EmployeeModel.fromEntity(employee).toJson(),
         where: 'id = ?',
         whereArgs: [employee.id],
       ),
     );
   }
 
-  Future<int> deleteEmployee(EmployeeModel employee) async {
+  Future<int> deleteEmployee(EmployeeEntity employee) async {
     final database = await _databaseProvider.database;
 
     return await database.transaction(
