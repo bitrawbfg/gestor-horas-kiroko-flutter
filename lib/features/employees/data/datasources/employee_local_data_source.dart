@@ -12,11 +12,7 @@ class EmployeeLocalDataSource {
   Future<List<EmployeeModel>> getEmployees() async {
     final database = await _databaseProvider.database;
 
-    final List<Map<String, dynamic>> employeeQueryResults = await database.rawQuery(
-      '''SELECT *, E.id AS id_employee FROM employees as E 
-          LEFT JOIN employee_schedules AS ES ON E.id = ES.id_employee 
-          LEFT JOIN schedules AS S ON S.id = ES.id_schedule''',
-    );
+    final List<Map<String, dynamic>> employeeQueryResults = await database.query(employeeTableName);
 
     return employeeQueryResults.map((employee) => EmployeeModel.fromJson(employee)).toList();
   }
@@ -53,7 +49,8 @@ class EmployeeLocalDataSource {
     final database = await _databaseProvider.database;
 
     return await database.transaction(
-      (transaction) => transaction.insert(employeeTableName, EmployeeModel.fromEntity(employee).toJson()),
+      (transaction) =>
+          transaction.insert(employeeTableName, EmployeeModel.fromEntity(employee).toJson()),
     );
   }
 

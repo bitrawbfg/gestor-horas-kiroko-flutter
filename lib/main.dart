@@ -8,13 +8,13 @@ import 'package:gestor_horas/features/employees/presentation/viewmodels/employee
 import 'package:gestor_horas/presentation/views/home_page.dart';
 import 'package:provider/provider.dart';
 
-void main() {
-  setupLocator();
+void main() async {
+  await setupLocator();
   runApp(
     MultiProvider(
       providers: [
-        ChangeNotifierProvider(create: (_) => locator<EmployeeViewModel>()..loadEmployees()),
-        ChangeNotifierProvider(create: (_) => locator<TimeTrackViewModel>()..getAllTimeTrackings()),
+        ChangeNotifierProvider(create: (_) => locator<EmployeeViewModel>()..getEmployees()),
+        ChangeNotifierProvider(create: (_) => locator<TimeTrackViewModel>()..updateTimeTracks()),
         ChangeNotifierProvider(create: (_) => locator<DateViewModel>()),
         ChangeNotifierProvider(create: (_) => locator<ScheduleViewModel>()..loadSchedules()),
       ],

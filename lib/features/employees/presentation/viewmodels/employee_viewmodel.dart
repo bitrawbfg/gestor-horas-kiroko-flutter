@@ -2,15 +2,12 @@ import 'package:dartz/dartz.dart';
 import 'package:gestor_horas/core/error/failure.dart';
 import 'package:gestor_horas/features/employees/domain/entities/employee_entity.dart';
 import 'package:gestor_horas/features/employees/domain/repositories/employee_repository.dart';
-import 'package:gestor_horas/features/time-trackings/data/models/time_track_model.dart';
-import 'package:gestor_horas/features/time-trackings/domain/repositories/time_tracking_repository.dart';
 import 'package:gestor_horas/presentation/view_models/base_viewmodel.dart';
 
 class EmployeeViewModel extends BaseViewModel {
   final EmployeeRepository _employeesRepository;
-  final TimeTrackingRepository _timeTrackRepository;
 
-  EmployeeViewModel({required this._employeesRepository, required this._timeTrackRepository});
+  EmployeeViewModel({required this._employeesRepository});
 
   List<EmployeeEntity> _employees = [];
 
@@ -26,89 +23,68 @@ class EmployeeViewModel extends BaseViewModel {
     notifyListeners();
   }
 
-  Future<void> loadEmployees({List<EmployeeEntity>? employees}) async {
+  Future<void> getEmployees({List<EmployeeEntity>? employees}) async {
+    super.setLoading(true);
+
     if (employees == null) {
-      Either<Failure, List<EmployeeEntity>> employees = await _employeesRepository.getEmployees();
+      Either<Failure, List<EmployeeEntity>> employees =
+          await _employeesRepository.getEmployees();
 
-      employees.fold((failure) => setError(failure.message), (employees) => _employees = employees);
-
-      for (EmployeeEntity employee in _employees) {
-        int index = _employees.indexOf(employee);
-        TimeTrackModel? timeTrack = await _timeTrackRepository.getLastTimeTrackingByEmployeeId(
-          employee.id!,
-        );
-
-        if (timeTrack != null) {
-          EmployeeEntity employeeWithTimeTrack = employee.copyWith(currentTimeTrack: timeTrack);
-          _employees[index] = employeeWithTimeTrack;
-        }
-      }
+      employees.fold((failure) => setError(failure.message), (employees) {
+        _employees = employees;
+      });
     } else {
       _employees = employees;
     }
 
-    notifyListeners();
-  }
-
-  Future<void> assignTimeTrackToEmployee(int employeeId, TimeTrackModel timeTrack) async {
-    int employeeToReplace = _employees.indexOf(
-      _employees.firstWhere((employee) => employee.id == employeeId),
-    );
-
-    EmployeeEntity employeeModel = _employees
-        .firstWhere((employee) => employee.id == employeeId)
-        .copyWith(currentTimeTrack: timeTrack);
-    _employees[employeeToReplace] = employeeModel;
-
+    super.setLoading(false);
     notifyListeners();
   }
 
   Future<void> getEmployeesById(int id) async {
-    Either<Failure, EmployeeEntity> result = await _employeesRepository.getEmployeeById(id);
+    Either<Failure, EmployeeEntity> either = await _employeesRepository
+        .getEmployeeById(id);
 
-    result.fold(
+    either.fold(
       (failure) => super.setError(failure.message),
       (employee) => _selectedEmployee = employee,
     );
-    notifyListeners();
   }
 
   Future<void> getEmployeesByName(String name) async {
-    Either<Failure, List<EmployeeEntity>> result = await _employeesRepository.getEmployeesByName(
-      name,
-    );
+    Either<Failure, List<EmployeeEntity>> either = await _employeesRepository
+        .getEmployeesByName(name);
 
-    result.fold(
+    either.fold(
       (failure) => super.setError(failure.message),
-      (employees) async => await loadEmployees(employees: employees),
+      (employees) => getEmployees(employees: employees),
     );
   }
 
   Future<void> addEmployee(EmployeeEntity employee) async {
-    Either<Failure, int> result = await _employeesRepository.insertEmployee(employee);
+    Either<Failure, int> either = await _employeesRepository.insertEmployee(
+      employee,
+    );
 
-    result.fold((failure) {
-      setError(failure.message);
-      notifyListeners();
-    }, (employeeId) async {
-      await loadEmployees();
-    });
+    either.fold(
+      (failure) => setError(failure.message),
+      (employeeId) => getEmployees(),
+    );
   }
 
   Future<void> updateEmployee(EmployeeEntity employee) async {
-    await _employeesRepository.updateEmployee(employee);
+    Either<Failure, void> either = await _employeesRepository.updateEmployee(
+      employee,
+    );
 
-    EmployeeEntity employeeInList = _employees
-        .where((employeeFromList) => employeeFromList.id == employee.id)
-        .first;
-    int indexEmployee = _employees.indexOf(employeeInList);
-    _employees[indexEmployee] = employee;
-
-    await loadEmployees();
+    either.fold((failure) => setError(failure.message), (_) => getEmployees());
   }
 
   Future<void> deleteEmployee(EmployeeEntity employee) async {
-    await _employeesRepository.deleteEmployee(employee);
-    await loadEmployees();
+    Either<Failure, void> either = await _employeesRepository.deleteEmployee(
+      employee,
+    );
+
+    either.fold((failure) => setError(failure.message), (_) => getEmployees());
   }
 }
