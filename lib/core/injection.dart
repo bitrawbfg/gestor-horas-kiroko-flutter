@@ -40,7 +40,6 @@ Future<void> setupLocator() async {
   DateViewModel dateViewModel = DateViewModel();
   EmployeeViewModel employeeViewModel = EmployeeViewModel(
     employeesRepository: employeeRepository,
-    timeTrackRepository: timeTrackRepository,
   );
   SidePanelController sidePanelController = SidePanelController();
   ScheduleViewModel scheduleViewModel = ScheduleViewModel(scheduleRepository: scheduleRepository);

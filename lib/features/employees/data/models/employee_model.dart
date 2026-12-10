@@ -29,7 +29,6 @@ abstract class EmployeeModel with _$EmployeeModel {
     return {
       if (id != null) 'id': id,
       'name': name,
-      'has_contract': hoursInContract > 0 ? 1 : 0,
       'hours_in_contract': hoursInContract,
     };
   }

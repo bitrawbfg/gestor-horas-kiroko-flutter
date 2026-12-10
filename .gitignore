@@ -375,3 +375,5 @@ hs_err_pid*
 **/windows/flutter/generated_plugin_registrant.cc
 **/windows/flutter/generated_plugin_registrant.h
 **/windows/flutter/generated_plugins.cmake
+# Widget Preview related
+.widget_preview/
