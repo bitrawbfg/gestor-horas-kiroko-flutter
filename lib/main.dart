@@ -14,7 +14,7 @@ void main() async {
     MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => locator<EmployeeViewModel>()..getEmployees()),
-        ChangeNotifierProvider(create: (_) => locator<TimeTrackViewModel>()..updateTimeTracks()),
+        ChangeNotifierProvider(create: (_) => locator<TimeTrackViewModel>()..getTimeTracks()),
         ChangeNotifierProvider(create: (_) => locator<DateViewModel>()),
         ChangeNotifierProvider(create: (_) => locator<ScheduleViewModel>()..loadSchedules()),
       ],
