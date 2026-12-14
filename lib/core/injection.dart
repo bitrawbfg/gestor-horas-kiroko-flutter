@@ -14,7 +14,6 @@ import 'package:gestor_horas/features/time-trackings/presentation/viewmodels/tim
 import 'package:gestor_horas/features/employees/presentation/viewmodels/employee_viewmodel.dart';
 import 'package:get_it/get_it.dart';
 import 'package:gestor_horas/presentation/view_models/date_view_model.dart';
-import 'package:side_panel/side_panel.dart';
 
 final locator = GetIt.instance;
 
@@ -41,7 +40,6 @@ Future<void> setupLocator() async {
   EmployeeViewModel employeeViewModel = EmployeeViewModel(
     employeesRepository: employeeRepository,
   );
-  SidePanelController sidePanelController = SidePanelController();
   ScheduleViewModel scheduleViewModel = ScheduleViewModel(scheduleRepository: scheduleRepository);
   TimeTrackViewModel timeTrackViewModel = TimeTrackViewModel(
     timeTrackRepository: timeTrackRepository,
@@ -50,7 +48,6 @@ Future<void> setupLocator() async {
 
   locator.registerLazySingleton<DateViewModel>(() => dateViewModel);
   locator.registerLazySingleton<EmployeeViewModel>(() => employeeViewModel);
-  locator.registerLazySingleton<SidePanelController>(() => sidePanelController);
   locator.registerLazySingleton<ScheduleViewModel>(() => scheduleViewModel);
   locator.registerLazySingleton<TimeTrackViewModel>(() => timeTrackViewModel);
 }
